@@ -476,7 +476,7 @@ async fn check_auction_state_for_withdraw(
     transaction: &Transaction,
 ) -> Result<(), CliError> {
     match transaction {
-        Transaction::Deploy(_) | Transaction::Evm(_) => return Ok(()),
+        Transaction::Deploy(_) => return Ok(()),
         Transaction::V1(transaction_v1) => {
             let state_root_hash = *get_block("", node_address, 0, "")
                 .await?
@@ -520,14 +520,8 @@ async fn check_auction_state_for_withdraw(
                         match id {
                             TransactionInvocationTarget::ByHash(hash) => hash == auction_hash_addr,
                             TransactionInvocationTarget::ByName(name) => {
-                                let account_hash = transaction_v1
-                                    .initiator_addr()
-                                    .account_hash()
-                                    .ok_or_else(|| CliError::InvalidArgument {
-                                    context: "withdraw-bid auction check",
-                                    error: "initiator has no Casper account hash".to_string(),
-                                })?;
-                                let base_key = Key::Account(account_hash);
+                                let base_key =
+                                    Key::Account(transaction_v1.initiator_addr().account_hash());
                                 let account = query_global_state(
                                     "",
                                     node_address,
@@ -575,14 +569,8 @@ async fn check_auction_state_for_withdraw(
                                 package_addr == addr
                             }
                             TransactionInvocationTarget::ByPackageName { name, .. } => {
-                                let account_hash = transaction_v1
-                                    .initiator_addr()
-                                    .account_hash()
-                                    .ok_or_else(|| CliError::InvalidArgument {
-                                    context: "withdraw-bid auction check",
-                                    error: "initiator has no Casper account hash".to_string(),
-                                })?;
-                                let base_key = Key::Account(account_hash);
+                                let base_key =
+                                    Key::Account(transaction_v1.initiator_addr().account_hash());
                                 let account = query_global_state(
                                     "",
                                     node_address,
